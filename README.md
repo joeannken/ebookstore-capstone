@@ -1,136 +1,147 @@
-# AI Specialist Capstone Project: FullStack E-Bookstore Platform
+# E-Bookstore Backend Capstone
 
-> **Cloud FullStack AI Specialist Capstone Project**  
-> Developed using Agentic AI development workflows with **IBM BOB**.
-
----
-
-## 🌟 Executive Summary
-This repository contains the complete frontend and backend implementation of an **E-Commerce Bookstore Platform** developed in accordance with the Capstone instructions (`AI Specialist - Cloud FullStack - Capstone instructions.pptx.pptx`).
-
-The platform fulfills all 12 customer journeys and wireframe specifications across Slides 3 to 11, including:
-- **Authentication**: Customer registration and login with JWT session tokens.
-- **Product Catalog**: Multi-category navigation, Brand/Publisher filtering (O'Reilly, Manning, Packt, Addison-Wesley, No Starch, Wiley), price slider, and instant search.
-- **Tentative Delivery Dates**: Real-time delivery date tags on all book cards (e.g. *"Get it by Dec 19, 2026"*).
-- **Related Products**: Cross-selling carousel for related titles in the same category.
-- **Shopping Basket / Cart**: Slide-out drawer with quantity controls, subtotal, tax calculation, and free shipping over $50.
-- **Personalized AI Recommendations**: Engine analyzing user past order history to recommend top-rated technical literature.
-- **Delivery Address Management**: Saved address book and inline new address creation.
-- **Loyalty & Gift Points**: Earning reward points on purchases and redeeming points ($0.10 discount/point) at checkout.
-- **Multi-Option Payments**: Credit Card, Debit Card, Net Banking, UPI/QR, and Digital Wallets.
-- **Order Confirmation & Tracking**: Clean receipt with Order Number, Transaction ID, and delivery estimations.
-- **Order History & Management**:
-  - 🔄 **"Buy It Again"**: One-click re-ordering of past order items directly into the active cart.
-  - ⏱️ **"48-Hour Order Cancellation"**: Active cancellation window allowing order cancellation within 48 hours for a 100% refund, stock replenishment, and gift points restoration.
+A bookstore backend designed and built with **IBM Bob**, an agentic AI development tool. Bob read the wireframes, then produced the requirements, architecture, database design, REST API and working Spring Boot code. This README shows how that process worked and where each result is.
 
 ---
 
-## 📁 Repository Structure
+## 1. Project Overview
 
-```
-├── README.md                           # Master Project Guide & Overview
-├── docs/
-│   ├── STEP_BY_STEP_GUIDE.md           # Step-by-step documentation detailing each development phase
-│   ├── ARCHITECTURE.md                 # System Architecture & Entity-Relationship Data Model
-│   ├── OPENAPI_SPEC.yaml               # OpenAPI 3.0 (Swagger) Specification
-│   └── API_TESTING_COLLECTION.json     # Postman / Insomnia Automated Test Collection
-├── backend/                            # Spring Boot 3.2.0 Java Backend Service
-│   ├── pom.xml                         # Maven dependencies & build configuration
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/ebookstore/
-│   │   │   │   ├── EBookstoreApplication.java
-│   │   │   │   ├── config/             # Security, JWT, CORS, OpenAPI configs
-│   │   │   │   ├── controller/         # REST API Controllers
-│   │   │   │   ├── dto/                # Request & Response Data Transfer Objects
-│   │   │   │   ├── entity/             # JPA Relational Entities
-│   │   │   │   ├── exception/          # Global Exception Handlers
-│   │   │   │   ├── repository/         # Spring Data JPA Repositories
-│   │   │   │   └── service/            # Core Business Logic & AI Recommendations
-│   │   │   └── resources/
-│   │   │       ├── application.properties
-│   │   │       ├── application-postgres.properties
-│   │   │       ├── schema.sql          # Dual PostgreSQL / H2 DDL
-│   │   │       ├── data.sql            # Seed dataset (Books, Users, Categories, Orders)
-│   │   │       └── static/             # Embedded Frontend SPA
-│   │   └── test/                       # Unit & MockMvc Controller Test Suites
-├── frontend/                           # Standalone Frontend Web Application
-│   ├── index.html                      # Single Page Application HTML5
-│   ├── css/styles.css                  # Responsive Modern CSS3 Design
-│   └── js/
-│       ├── app.js                      # SPA Router & Customer Journey Controller
-│       ├── api.js                      # Backend API Client with Graceful Fallback
-│       └── mock-data.js                # Embedded Dataset for Standalone Browser Preview
-└── database/
-    ├── postgresql-schema.sql           # PostgreSQL Production DDL & Indexes
-    └── postgresql-seed.sql             # PostgreSQL Production DML Seed Data
+The bookstore lets a customer browse books, add them to a cart, check out, pay and see an order confirmation.
+
+The repository holds two levels of work:
+
+| Level | What it is | Where |
+|-------|-----------|-------|
+| **Simplified design** | A small, focused design for the core purchase journey: five entities, 11 endpoints, no login. | [`Architecture.md`](Architecture.md), [`DatabaseDesign.md`](DatabaseDesign.md), [`ApiDesign.md`](ApiDesign.md), [`SampleCode.md`](SampleCode.md) |
+| **Full implementation** | A larger Spring Boot application with login (JWT), gift points, recommendations, order cancellation, a web front end and tests. | [`backend/`](backend/), [`frontend/`](frontend/), [`database/`](database/), [`docs/`](docs/) |
+
+The two are separate. The code in `backend/` is the larger version and does not implement `ApiDesign.md`. `SampleCode.md` is the code for `ApiDesign.md`.
+
+---
+
+## 2. Business Flow
+
+```mermaid
+flowchart LR
+    A[Browse catalogue] --> B[View book details]
+    B --> C[Add to cart]
+    C --> D[View cart]
+    D --> E[Checkout: delivery address]
+    E --> F[Payment]
+    F -->|approved| G[Order confirmation]
+    F -->|declined| F
 ```
 
+| Step | What happens |
+|------|--------------|
+| Browse | Filter books by category or brand, or search by title or author. |
+| Details | Open one book to see its description, price and stock. |
+| Cart | Add, change or remove books. Adding a book already in the cart raises its quantity. |
+| Checkout | Enter a delivery address. The system checks the cart and stock, then creates a `PENDING` order. |
+| Payment | Pay by credit or debit card. A decline keeps the order `PENDING` so the user can retry. |
+| Confirmation | A successful payment marks the order `CONFIRMED`, reduces stock and closes the cart. |
+
 ---
 
-## 🚀 Quick Start Guide
+## 3. AI-Assisted Development Process
 
-### Option 1: Standalone Browser Preview (Instant)
-You can directly open [`frontend/index.html`](frontend/index.html) in any web browser.  
-The application contains an embedded local data engine that supports all features (filtering, cart, gift points, checkout, order confirmation, Buy It Again, and 48-hour order cancellation) without requiring any server setup!
+Each stage used the previous stage's output as input.
+
+```mermaid
+flowchart LR
+    W[Wireframes] --> R[Requirements] --> A[Architecture] --> D[Database design] --> P[REST API] --> S[Spring Boot code] --> T[Run and test]
+```
+
+| Stage | What Bob did | Result |
+|-------|--------------|--------|
+| Analyze wireframes | Read the six wireframe images: architecture overview, catalogue, product page, payment and purchase, payment screen, confirmation. | Journey and screens identified |
+| Requirements | Turned the screens into numbered functional requirements and a user journey. | [`Architecture.md`](Architecture.md) |
+| Architecture | Chose one Spring Boot application with controller, service and repository layers, one database and a mock payment gateway. | [`Architecture.md`](Architecture.md) |
+| Database design | Designed five entities with keys, constraints and relationships, and checked the SQL on H2. | [`DatabaseDesign.md`](DatabaseDesign.md) |
+| REST API | Defined 11 endpoints with request bodies, response bodies and status codes. | [`ApiDesign.md`](ApiDesign.md) |
+| Code | Generated entities, repositories, services and controllers, compiled them and ran the full journey against a live server. | [`SampleCode.md`](SampleCode.md) |
+
+**Bob worked as an agent, not only a code suggester.** It read project files, ran commands, edited files, called the live API and checked the results. In this project it:
+
+- Installed Java 17, Maven and Git when they were missing, and changed plan when Maven was not available through winget.
+- Built the project and ran the tests (7 of 7 passed).
+- Tested the running server and found two bugs the unit tests missed: seeded users could not log in because of a wrong password hash, and registration failed because new IDs clashed with seeded IDs. Bob fixed both, retested and pushed the fix.
+- Compiled the sample code and ran the complete purchase journey, including a declined payment followed by a successful retry.
+- Prepared the Git repository, scanned it for secrets and pushed it.
+
+The developer made the decisions: what to install, which scope to keep, and signing in to GitHub personally, so no credentials were shared.
+
+The full development log is in [`docs/STEP_BY_STEP_GUIDE.md`](docs/STEP_BY_STEP_GUIDE.md).
 
 ---
 
-### Option 2: Running the Spring Boot Backend
+## 4. Generated Artifacts
 
-#### Prerequisites
-- Java 17+
-- Maven 3.8+
-- (Optional) PostgreSQL 13+
+### Simplified design
 
-#### Build & Run
+| File | Contents |
+|------|----------|
+| [`Architecture.md`](Architecture.md) | 18 functional requirements, user journey, layered backend architecture, assumptions |
+| [`DatabaseDesign.md`](DatabaseDesign.md) | Product, Cart, CartItem, Order and Payment tables, keys, relationships, SQL |
+| [`ApiDesign.md`](ApiDesign.md) | 11 REST endpoints with request and response bodies, status codes, examples |
+| [`SampleCode.md`](SampleCode.md) | Package structure and tested Spring Boot code for entities, repositories, services and controllers |
+
+### Full implementation
+
+| Path | Contents |
+|------|----------|
+| [`backend/`](backend/) | Spring Boot 3.2 application with JWT login, gift points, recommendations, 48-hour cancellation and tests |
+| [`frontend/`](frontend/) | Single-page web front end. Opens on its own with built-in sample data. |
+| [`database/`](database/) | PostgreSQL schema and seed scripts |
+| [`docs/`](docs/) | Full architecture, OpenAPI specification, Postman/Insomnia collection and step-by-step guide |
+
+---
+
+## 5. Technology Stack
+
+| Area | Technology |
+|------|-----------|
+| Language | Java 17 |
+| Framework | Spring Boot 3.2.0 (Web, Data JPA, Validation) |
+| Database | H2 in memory for development, PostgreSQL for deployment |
+| Build | Maven |
+| API format | REST, JSON, OpenAPI 3.0 |
+| Front end | HTML, CSS, JavaScript |
+| AI tool | IBM Bob (Agent mode) |
+
+---
+
+## Quick Start
+
+**Prerequisites:** Java 17 or later and Maven 3.8 or later.
+
 ```bash
-# 1. Navigate to backend directory
 cd backend
-
-# 2. Build the project
 mvn clean install
-
-# 3. Start the application
 mvn spring-boot:run
 ```
 
-Once started:
-- **Web Application**: [`http://localhost:8080`](http://localhost:8080)
-- **Interactive Swagger UI**: [`http://localhost:8080/swagger-ui.html`](http://localhost:8080/swagger-ui.html)
-- **OpenAPI 3.0 JSON**: [`http://localhost:8080/v3/api-docs`](http://localhost:8080/v3/api-docs)
-- **H2 Database Console**: [`http://localhost:8080/h2-console`](http://localhost:8080/h2-console) (JDBC URL: `jdbc:h2:mem:ebookstoredb`, user: `sa`, password: empty)
+| URL | What it is |
+|-----|-----------|
+| http://localhost:8080 | The web application |
+| http://localhost:8080/swagger-ui.html | Interactive API documentation |
+| http://localhost:8080/h2-console | Database console. JDBC URL `jdbc:h2:mem:ebookstoredb`, user `sa`, empty password. |
+
+Seeded login: `john.doe@example.com` / `Password123!`
+
+To run the simplified version, copy the code from [`SampleCode.md`](SampleCode.md) into a new Maven project and use the steps in section 10 of that file.
+
+To preview the front end alone, open [`frontend/index.html`](frontend/index.html) in a browser.
 
 ---
 
-### Option 3: Running with PostgreSQL Database
+## 6. Objective
 
-```bash
-# 1. Initialize PostgreSQL database
-psql -U postgres -f database/postgresql-schema.sql
-psql -U postgres -d ebookstoredb -f database/postgresql-seed.sql
+The capstone shows that an agentic AI tool can carry a backend project from wireframes to tested code. The goals were to:
 
-# 2. Start Spring Boot with PostgreSQL profile
-mvn spring-boot:run -Dspring-boot.run.profiles=postgres
-```
-
----
-
-## 🧪 Testing & Verification
-
-Run the automated test suite with Maven:
-```bash
-mvn test
-```
-
-### Test Coverage
-- **`BookControllerTest.java`**: Tests catalog endpoints, category filtering, and delivery estimate metadata.
-- **`OrderControllerTest.java`**: Tests order placement, order history, and 48-hour cancellation REST APIs.
-- **`OrderServiceTest.java`**: Verifies business logic for points redemption, tax calculation, stock management, and refund workflows.
-- **`docs/API_TESTING_COLLECTION.json`**: Ready to import into Insomnia / Postman.
-
----
-
-## 📖 Step-by-Step Development Log
-For the detailed step-by-step report of how each stage was developed with **IBM BOB**, see:
-👉 [**`docs/STEP_BY_STEP_GUIDE.md`**](docs/STEP_BY_STEP_GUIDE.md)
+1. Turn wireframes into clear, numbered requirements.
+2. Design a simple, layered backend and a small relational model.
+3. Define a consistent REST API from that model.
+4. Generate Spring Boot code that compiles and works.
+5. Show Bob's agent behaviour in practice: reading, running, testing, finding bugs and fixing them.
+6. Keep every stage documented so a reviewer can follow the path from wireframe to running code.
