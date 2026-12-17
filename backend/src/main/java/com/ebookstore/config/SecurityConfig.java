@@ -29,6 +29,10 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {})
+                // The H2 console is built from frames. Spring Security's default X-Frame-Options: DENY
+                // makes the browser show a blank page or "refused to connect". SAMEORIGIN allows frames
+                // from this same server only. Turn the H2 console off in production (see README, Known gaps).
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(

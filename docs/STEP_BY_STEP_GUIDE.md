@@ -58,7 +58,7 @@ Design the relational data model, ER diagram, and clean layered architecture (Pr
 - **`Payment`**: Transaction ID, payment gateway method, amount, status, payment timestamp.
 
 ### Document Created
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) contains the full architecture specifications and Mermaid entity-relationship diagrams.
+- [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) contains the full architecture specifications and Mermaid entity-relationship diagrams.
 
 ---
 
@@ -93,8 +93,8 @@ Generate a complete, enterprise-grade OpenAPI 3.0 (Swagger) specification defini
 | **AI Recs** | `GET` | `/api/recommendations/user/{id}` | **Get AI recommendations from order history** |
 
 ### Files Created
-- [`docs/OPENAPI_SPEC.yaml`](docs/OPENAPI_SPEC.yaml) (OpenAPI 3.0 YAML Specification)
-- [`docs/API_TESTING_COLLECTION.json`](docs/API_TESTING_COLLECTION.json) (Postman / Insomnia API Collection)
+- [`docs/OPENAPI_SPEC.yaml`](OPENAPI_SPEC.yaml) (OpenAPI 3.0 YAML Specification)
+- [`docs/API_TESTING_COLLECTION.json`](API_TESTING_COLLECTION.json) (Postman / Insomnia API Collection)
 
 ---
 
@@ -105,9 +105,9 @@ Implement the complete backend service using **Spring Boot 3.2.0, Java 17, Sprin
 
 ### Key Backend Components
 - **Configuration**:
-  - [`SecurityConfig.java`](backend/src/main/java/com/ebookstore/config/SecurityConfig.java): Stateless JWT authentication filter, CORS configuration.
-  - [`OpenApiConfig.java`](backend/src/main/java/com/ebookstore/config/OpenApiConfig.java): Swagger 3 UI setup.
-  - [`JwtUtils.java`](backend/src/main/java/com/ebookstore/config/JwtUtils.java): Secure HMAC-SHA256 JWT generator and parser.
+  - [`SecurityConfig.java`](../backend/src/main/java/com/ebookstore/config/SecurityConfig.java): Stateless JWT authentication filter, CORS configuration.
+  - [`OpenApiConfig.java`](../backend/src/main/java/com/ebookstore/config/OpenApiConfig.java): Swagger 3 UI setup.
+  - [`JwtUtils.java`](../backend/src/main/java/com/ebookstore/config/JwtUtils.java): Secure HMAC-SHA256 JWT generator and parser.
 - **REST Controllers**:
   - `AuthController`, `BookController`, `CategoryController`, `BrandController`, `CartController`, `AddressController`, `GiftPointsController`, `OrderController`, `RecommendationController`.
 - **Business Services**:
