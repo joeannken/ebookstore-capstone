@@ -4,6 +4,8 @@ A small Spring Boot backend that implements [`ApiDesign.md`](ApiDesign.md), usin
 
 **Tested.** All code below was compiled with Java 17 and Spring Boot 3.2.0 and run against the H2 in-memory database. I called every endpoint, including the error cases (404, 400, 409, 402), and the whole journey worked: browse, add to cart, checkout, a declined payment, a retry that succeeded, and the confirmation. Stock went from 10 to 8 after buying 2 copies.
 
+**Checked against the design documents.** The code in this file is built into a runnable project, [`simple-bookstore/`](simple-bookstore/), by [`extract-from-samplecode.ps1`](simple-bookstore/extract-from-samplecode.ps1), and 81 checks compare the running app with [`DatabaseDesign.md`](DatabaseDesign.md) and [`ApiDesign.md`](ApiDesign.md). The first run found 5 defects, which are fixed in this file: CHECK constraints, column defaults, `ON DELETE CASCADE`, the `TEXT` description column, and `@NotNull` on payment fields. See [`docs/DESIGN_TRACEABILITY.md`](docs/DESIGN_TRACEABILITY.md).
+
 **Not included:** authentication, authorization, JWT, security configuration, Docker, Kubernetes, messaging, microservices, cloud deployment.
 
 ---
@@ -184,6 +186,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 
@@ -207,7 +211,7 @@ public class Product {
     @Column(unique = true, length = 20)
     private String isbn;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(length = 100)
@@ -216,9 +220,12 @@ public class Product {
     @Column(length = 100)
     private String brand;
 
+    @Check(constraints = "price >= 0")
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
+    @Check(constraints = "stock_quantity >= 0")
+    @ColumnDefault("0")
     @Column(nullable = false)
     private int stockQuantity;
 
@@ -236,6 +243,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -253,9 +261,11 @@ public class Cart {
     private Long cartId;
 
     /** ACTIVE while shopping, CHECKED_OUT after payment succeeds. */
+    @ColumnDefault("'ACTIVE'")
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -273,6 +283,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.math.BigDecimal;
 
@@ -288,6 +301,8 @@ public class CartItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long cartItemId;
 
+    /** Deleting a cart deletes its items (ON DELETE CASCADE). */
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @ManyToOne(optional = false)
     @JoinColumn(name = "cart_id")
     private Cart cart;
@@ -296,6 +311,7 @@ public class CartItem {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    @Check(constraints = "quantity >= 1")
     @Column(nullable = false)
     private int quantity;
 
@@ -318,6 +334,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -346,6 +363,7 @@ public class Order {
     private BigDecimal totalAmount;
 
     /** PENDING until payment succeeds, then CONFIRMED. */
+    @ColumnDefault("'PENDING'")
     @Column(nullable = false, length = 20)
     private String status = "PENDING";
 
@@ -367,6 +385,7 @@ public class Order {
     @Column(length = 20)
     private String phone;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(nullable = false)
     private LocalDateTime orderDate = LocalDateTime.now();
 }
@@ -380,6 +399,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -413,6 +433,7 @@ public class Payment {
     @Column(length = 50)
     private String transactionId;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(nullable = false)
     private LocalDateTime paymentDate = LocalDateTime.now();
 }
@@ -588,11 +609,14 @@ public class OrderDtos {
     }
 
     public record PaymentRequest(
+            @NotNull(message = "paymentMethod is required")
             @Pattern(regexp = "CREDIT_CARD|DEBIT_CARD", message = "paymentMethod must be CREDIT_CARD or DEBIT_CARD")
             String paymentMethod,
             @NotBlank(message = "cardHolderName is required") String cardHolderName,
+            @NotNull(message = "cardNumber is required")
             @Pattern(regexp = "\\d{12,19}", message = "cardNumber must be 12 to 19 digits") String cardNumber,
             @NotBlank(message = "expiry is required") String expiry,
+            @NotNull(message = "cvv is required")
             @Pattern(regexp = "\\d{3,4}", message = "cvv must be 3 or 4 digits") String cvv) {
     }
 
@@ -1229,4 +1253,5 @@ Invoke-RestMethod "$b/api/orders/$($order.orderId)"
 5. **Entities are not returned directly, except `Product`.** Carts and orders go out as DTOs so the JSON matches `ApiDesign.md` and avoids loops between `Cart` and `CartItem`.
 6. **No customer data.** There is no user table, so a cart or order is found only by its ID.
 7. **This is not the code in `backend/`.** The `backend/` folder holds the first, larger version with login and gift points. This file is the simplified version.
-8. **No tests are included.** I checked behaviour by calling the running server. Add `@SpringBootTest` tests if your course needs them.
+8. **No unit tests are included.** Behaviour is checked by calling the running server. The checks are in [`simple-bookstore/traceability-tests.ps1`](simple-bookstore/traceability-tests.ps1) (81 checks, all passing). Add `@SpringBootTest` tests if your course needs them.
+9. **The database comes from the entities.** The tables are created from the Java annotations (`ddl-auto=create-drop`), not from the SQL in `DatabaseDesign.md`. The annotations `@Check`, `@ColumnDefault` and `@OnDelete` are there so the live tables match that SQL.

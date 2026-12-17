@@ -1,0 +1,115 @@
+Design traceability tests against http://localhost:8081
+Run at 2026-12-17 18:53:17
+Documents: DatabaseDesign.md, ApiDesign.md (expected values are read from them)
+
+=== PART 1: live database vs DatabaseDesign.md ===
+PASS  T01   The database has exactly the 5 documented tables  [CART, CART_ITEM, ORDERS, PAYMENT, PRODUCT]
+PASS  T02   Product -> PRODUCT : 10 documented columns present with matching types
+PASS  T03   Cart -> CART : 3 documented columns present with matching types
+PASS  T04   CartItem -> CART_ITEM : 5 documented columns present with matching types
+PASS  T05   Order -> ORDERS : 12 documented columns present with matching types
+PASS  T06   Payment -> PAYMENT : 7 documented columns present with matching types
+PASS  K01   Primary keys match the 5 documented keys
+PASS  K02   Foreign keys and ON DELETE rules match the 4 documented ones
+PASS  K03   UNIQUE constraints match section 3 (isbn; cart+product; order cart; order number; payment order)
+PASS  K04   CHECK constraints exist: price >= 0, stock_quantity >= 0, quantity >= 1  [found 3 check constraint(s)]
+
+--- constraint and default behaviour (temporary rows, removed afterwards) ---
+PASS  D01   Cart defaults: status = ACTIVE and created_at is set  [status=ACTIVE]
+PASS  D02   Product default: stock_quantity = 0
+PASS  D03   Negative price is rejected by the database (CHECK)  [Check constraint violation: "CONSTRAINT_18: "; SQL statement:]
+PASS  D04   Negative stock is rejected by the database (CHECK)  [Check constraint violation: "CONSTRAINT_185: "; SQL statement:]
+PASS  D05   Duplicate ISBN is rejected (UNIQUE)  [Unique index or primary key violation: "PUBLIC.CONSTRAINT_INDEX_1 ON PUBLIC.PRODUCT(ISBN NULLS FIRST) VALUES (...]
+PASS  D06   Product without a title is rejected (NOT NULL on TITLE)  [NULL not allowed for column "TITLE"; SQL statement:]
+PASS  D07   Cart item with quantity 0 is rejected (CHECK)  [Check constraint violation: "CONSTRAINT_B: "; SQL statement:]
+PASS  D08   The same book cannot appear twice in one cart (UNIQUE cart+product)  [Unique index or primary key violation: "PUBLIC.CONSTRAINT_INDEX_B ON PUBLIC.CART_ITEM(CART_ID NULLS FIRST, PRO...]
+PASS  D09   A product that is in a cart cannot be deleted (RESTRICT)  [Referential integrity constraint violation: "FKJCYD5WV4IGQNW413RGXBFU4NV: PUBLIC.CART_ITEM FOREIGN KEY(PRODUCT...]
+PASS  D10   Order defaults: status = PENDING and order_date is set  [status=PENDING]
+PASS  D11   A second order for the same cart is rejected (UNIQUE cart_id)  [Unique index or primary key violation: "PUBLIC.CONSTRAINT_INDEX_8 ON PUBLIC.ORDERS(CART_ID NULLS FIRST) VALUES...]
+PASS  D12   A duplicate order number is rejected (UNIQUE order_number)  [Unique index or primary key violation: "PUBLIC.CONSTRAINT_INDEX_8B ON PUBLIC.ORDERS(ORDER_NUMBER NULLS FIRST) ...]
+PASS  D13   Payment default: payment_date is set
+PASS  D14   A second payment for the same order is rejected (UNIQUE order_id)  [Unique index or primary key violation: "PUBLIC.CONSTRAINT_INDEX_F ON PUBLIC.PAYMENT(ORDER_ID NULLS FIRST) VALU...]
+PASS  D15   A cart that has an order cannot be deleted (RESTRICT)  [Referential integrity constraint violation: "FKTPIHBDN6WS0HU56CAMB0BG2TO: PUBLIC.ORDERS FOREIGN KEY(CART_ID) R...]
+PASS  D16   Deleting a cart deletes its items (CASCADE)  [items before=1 after=0]
+
+=== PART 2: live API vs ApiDesign.md ===
+PASS  S00   Object shapes read from ApiDesign.md: 7 (Product, CartItem, Cart, Address, Payment, Order, Error)
+PASS  S01   ApiDesign.md lists 11 endpoints  [11]
+
+--- Product catalog ---
+PASS  P01   GET /api/products returns the 5 sample books  [status=200 books=5]
+PASS  P02   Product in the list has exactly the documented Product fields
+PASS  P03   Filter ?category=Self Help returns 2 books  [books=2]
+PASS  P04   Filter ?brand=Nova Press returns 2 books  [books=2]
+PASS  P05   Search ?q=focus returns 1 book  [books=1]
+PASS  P06   GET /api/products/filters returns categories and brands  [categories=4 brands=3]
+PASS  P07   GET /api/products/1 returns the book  [The Joy of Minimalism]
+PASS  P08   Product details has exactly the documented Product fields
+PASS  P09   Unknown product returns 404 in the documented Error format  [{"status":404,"message":"Product not found: 999"}]
+
+--- Shopping cart ---
+PASS  C01   POST /api/carts creates an empty ACTIVE cart (201)  [cartId=3]
+PASS  C02   Cart has exactly the documented Cart fields
+PASS  C03   GET /api/carts/{cartId} returns the cart
+PASS  C04   Unknown cart returns 404 in the Error format  [{"status":404,"message":"Cart not found: 999999"}]
+PASS  C05   Add 2 copies of book 1: total 298.00 (2 x 149.00)  [total=298.00]
+PASS  C06   Cart line has exactly the documented CartItem fields
+PASS  C07   Adding the same book again raises the quantity to 3 on one line (447.00)  [lines=1 total=447.00]
+PASS  C08   Asking for more than the stock returns 409  [Not enough stock for 'The Art of Learning'. Available: 1]
+PASS  C09   Quantity 0 returns 400 in the Error format  [quantity must be at least 1]
+PASS  C10   Unknown product returns 404  [Product not found: 999]
+PASS  C11   PUT quantity 1 recalculates the total to 149.00  [total=149.00]
+PASS  C12   PUT quantity 0 returns 400  [quantity must be at least 1]
+PASS  C13   PUT on an unknown item returns 404  [Cart item not found: 999999]
+PASS  C14   DELETE removes the line and returns the empty cart  [lines=0]
+PASS  C15   DELETE on an unknown item returns 404  [Cart item not found: 999999]
+
+--- Checkout ---
+PASS  O01   Checkout with an empty cart returns 400  [Cart is empty]
+PASS  O02   Checkout without a city returns 400  [city is required]
+PASS  O03   Checkout for an unknown cart returns 404  [Cart not found: 999999]
+PASS  O04   Valid checkout returns 201, status PENDING, payment null, total 298.00  [order=ORD-2026-00004 status=PENDING]
+PASS  O05   Order number looks like ORD-2026-00001  [ORD-2026-00004]
+PASS  O06   Order has exactly the documented Order fields
+PASS  O07   Shipping address has exactly the documented Address fields
+PASS  O08   A second checkout for the same cart returns 409  [An order already exists for cart 3]
+
+--- Payment ---
+PASS  Y01   Payment method UPI returns 400  [paymentMethod must be CREDIT_CARD or DEBIT_CARD]
+PASS  Y02   Invalid CVV returns 400  [cvv must be 3 or 4 digits]
+PASS  Y03   Missing card number returns 400 (not a server error)  [status=400 {"status":400,"message":"cardNumber is required"}]
+PASS  Y04   Missing payment method returns 400 (not a server error)  [status=400 {"status":400,"message":"paymentMethod is required"}]
+PASS  Y05   Malformed JSON returns 400  [status=400]
+PASS  Y06   A declined card (ending 0000) returns 402 "Payment declined"  [Payment declined]
+PASS  Y07   After a decline the order is still PENDING with no payment (so it can be retried)
+PASS  Y08   No payment row was saved for the declined attempt (database)
+PASS  Y09   Retry with a good card returns 201, order CONFIRMED, payment SUCCESS  [txn=TXN-12628B18]
+PASS  Y10   Payment has exactly the documented Payment fields
+PASS  Y11   Payment amount equals the order total (298.00)  [amount=298.00]
+PASS  Y12   Paying twice returns 409  [Order 4 is already paid]
+PASS  Y13   Paying for an unknown order returns 404  [Order not found: 999999]
+
+--- Confirmation and after-effects ---
+PASS  F01   GET /api/orders/{orderId} returns the CONFIRMED order with items, address and payment
+PASS  F02   Unknown order returns 404  [Order not found: 999999]
+PASS  F03   Stock of book 1 fell by 2 after payment  [before=10 after=8]
+PASS  F04   The cart is now CHECKED_OUT  [CHECKED_OUT]
+PASS  F05   Adding to a checked-out cart returns 409  [Cart 3 is already checked out]
+PASS  F06   No table has a card number, expiry or CVV column (card details are never stored)  [columns found: 0]
+
+--- Endpoint coverage: every endpoint in ApiDesign.md was called ---
+  called   GET /api/products
+  called   GET /api/products/{productId}
+  called   GET /api/products/filters
+  called   POST /api/carts
+  called   GET /api/carts/{cartId}
+  called   POST /api/carts/{cartId}/items
+  called   PUT /api/carts/{cartId}/items/{cartItemId}
+  called   DELETE /api/carts/{cartId}/items/{cartItemId}
+  called   POST /api/orders
+  called   POST /api/orders/{orderId}/payment
+  called   GET /api/orders/{orderId}
+PASS  E01   All 11 documented endpoints were exercised
+PASS  E02   No call used an endpoint that is not in ApiDesign.md
+
+RESULT: 81 of 81 checks passed, 0 failed
