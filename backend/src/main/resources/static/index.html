@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Bookstore | AI Specialist Cloud FullStack Capstone</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- Top Announcement Bar -->
+    <div class="announcement-bar">
+        <div class="container announcement-content">
+            <span><i class="fa-solid fa-sparkles"></i> <strong>AI Specialist Capstone</strong>: FullStack E-Commerce Platform with AI-Augmented Recommendations & 48h Order Cancellation</span>
+            <div class="announcement-links">
+                <span id="api-status-badge" class="badge badge-success"><i class="fa-solid fa-circle-check"></i> System Active</span>
+                <a href="#orders" onclick="app.showOrdersView()"><i class="fa-solid fa-clock-rotate-left"></i> Track Orders</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Header -->
+    <header class="main-header sticky-header">
+        <div class="container header-container">
+            <!-- Brand Logo -->
+            <a href="#" class="brand-logo" onclick="app.showCatalogView()">
+                <div class="logo-icon"><i class="fa-solid fa-book-bookmark"></i></div>
+                <div class="logo-text">
+                    <span class="logo-title">E-Bookstore</span>
+                    <span class="logo-subtitle">Cloud FullStack Platform</span>
+                </div>
+            </a>
+
+            <!-- Search & Category Bar -->
+            <div class="header-search-bar">
+                <div class="category-dropdown-wrapper">
+                    <select id="header-category-select" onchange="app.handleCategoryFilter(this.value)">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div class="search-input-wrapper">
+                    <input type="text" id="header-search-input" placeholder="Search by title, author, or ISBN..." oninput="app.handleSearchInput(this.value)">
+                    <button class="search-btn" onclick="app.executeSearch()"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="header-actions">
+                <!-- Loyalty Gift Points Widget -->
+                <div class="loyalty-widget" onclick="app.showLoyaltyModal()" title="View Loyalty Points">
+                    <div class="loyalty-icon"><i class="fa-solid fa-gift"></i></div>
+                    <div class="loyalty-info">
+                        <span class="loyalty-label">Gift Points</span>
+                        <span class="loyalty-value" id="nav-points-val">250 pts ($25)</span>
+                    </div>
+                </div>
+
+                <!-- Order History Link -->
+                <button class="action-btn" onclick="app.showOrdersView()" title="Order History & Buy It Again">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span class="btn-text">Orders</span>
+                </button>
+
+                <!-- Shopping Basket -->
+                <button class="action-btn cart-btn" onclick="app.openCartDrawer()" title="Shopping Basket">
+                    <div class="cart-icon-wrapper">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                        <span class="cart-badge" id="nav-cart-count">0</span>
+                    </div>
+                    <div class="cart-btn-info">
+                        <span class="cart-label">Basket</span>
+                        <span class="cart-total" id="nav-cart-total">$0.00</span>
+                    </div>
+                </button>
+
+                <!-- User Profile / Login -->
+                <div class="user-menu-wrapper" id="user-menu-container">
+                    <button class="action-btn user-btn" onclick="app.handleUserMenuClick()">
+                        <i class="fa-regular fa-circle-user"></i>
+                        <span class="btn-text" id="nav-username">Sign In</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Application Views Container -->
+    <main class="main-content">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: CATALOG & HOME VIEW (Slides 3, 5, 6, 7)            -->
+        <!-- ========================================================= -->
+        <section id="catalog-view" class="app-view active-view">
+            <!-- Hero Banner -->
+            <div class="hero-section">
+                <div class="container hero-container">
+                    <div class="hero-content">
+                        <span class="hero-badge"><i class="fa-solid fa-wand-magic-sparkles"></i> AI-Augmented E-Store</span>
+                        <h1 class="hero-title">Expand Your Horizon With Premier Tech & AI Literature</h1>
+                        <p class="hero-description">Discover cutting-edge engineering, cloud computing, and AI architectures with guaranteed fast delivery, points redemption, and 48-hour order flexibility.</p>
+                        <div class="hero-features">
+                            <div class="feature-item"><i class="fa-solid fa-truck-fast"></i> Tentative Delivery Dates</div>
+                            <div class="feature-item"><i class="fa-solid fa-rotate-left"></i> 48-Hour Order Cancellation</div>
+                            <div class="feature-item"><i class="fa-solid fa-coins"></i> Loyalty Points Cashback</div>
+                        </div>
+                    </div>
+                    <div class="hero-card">
+                        <div class="hero-card-header">
+                            <i class="fa-solid fa-bolt"></i> <strong>Featured Bestseller</strong>
+                        </div>
+                        <div class="hero-card-body" id="hero-featured-book">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container main-layout">
+                <!-- Sidebar Filters (Slide 3 & 6: Categories & Brands) -->
+                <aside class="catalog-sidebar">
+                    <div class="sidebar-header">
+                        <h3><i class="fa-solid fa-sliders"></i> Filter Catalog</h3>
+                        <button class="clear-filters-btn" onclick="app.resetFilters()">Reset All</button>
+                    </div>
+
+                    <!-- Category Filter -->
+                    <div class="filter-group">
+                        <h4 class="filter-title"><i class="fa-solid fa-folder-open"></i> Categories</h4>
+                        <div class="filter-options" id="category-filter-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Brand / Publisher Filter (Slide 6) -->
+                    <div class="filter-group">
+                        <h4 class="filter-title"><i class="fa-solid fa-building"></i> Publishers & Brands</h4>
+                        <div class="filter-options" id="brand-filter-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Price Range Filter -->
+                    <div class="filter-group">
+                        <h4 class="filter-title"><i class="fa-solid fa-tag"></i> Price Range</h4>
+                        <div class="price-slider-container">
+                            <div class="price-inputs">
+                                <span>$<span id="min-price-display">0</span></span>
+                                <span>$<span id="max-price-display">100</span></span>
+                            </div>
+                            <input type="range" id="price-range-slider" min="10" max="100" step="5" value="100" oninput="app.handlePriceRangeChange(this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Delivery Guarantee Banner -->
+                    <div class="delivery-guarantee-card">
+                        <i class="fa-solid fa-box-open"></i>
+                        <h5>Fast Express Delivery</h5>
+                        <p>All items are tagged with real-time tentative delivery estimates.</p>
+                    </div>
+                </aside>
+
+                <!-- Books Grid & Recommendations -->
+                <section class="catalog-main">
+                    <!-- Personalized Recommendations Strip (Slide 3 & 7) -->
+                    <div class="recommendations-section" id="recommendations-container">
+                        <div class="section-header">
+                            <div>
+                                <h3 class="section-title"><i class="fa-solid fa-brain"></i> Recommended for You</h3>
+                                <p class="section-subtitle">Based on your recent order history and favorite technical categories</p>
+                            </div>
+                            <span class="badge badge-accent">AI Augmented</span>
+                        </div>
+                        <div class="recommendations-carousel" id="recommendations-grid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Catalog Header with Sorting -->
+                    <div class="catalog-toolbar">
+                        <div class="catalog-count-wrapper">
+                            <h2 class="catalog-heading" id="catalog-section-heading">All Books</h2>
+                            <span class="catalog-count-badge" id="catalog-count">Showing 10 books</span>
+                        </div>
+                        <div class="catalog-sort">
+                            <label for="sort-select">Sort by:</label>
+                            <select id="sort-select" onchange="app.handleSortChange(this.value)">
+                                <option value="featured">Featured</option>
+                                <option value="rating">Highest Rated</option>
+                                <option value="price-asc">Price: Low to High</option>
+                                <option value="price-desc">Price: High to Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Books Grid -->
+                    <div class="books-grid" id="books-grid-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: ORDER HISTORY & MANAGEMENT VIEW (Slides 3, 6, 10)  -->
+        <!-- ========================================================= -->
+        <section id="orders-view" class="app-view">
+            <div class="container orders-container">
+                <div class="orders-header">
+                    <div>
+                        <button class="back-link-btn" onclick="app.showCatalogView()"><i class="fa-solid fa-arrow-left"></i> Back to Catalog</button>
+                        <h1 class="orders-title"><i class="fa-solid fa-clock-rotate-left"></i> Order History & Management</h1>
+                        <p class="orders-subtitle">Review past orders, re-order instantly with <strong>Buy It Again</strong>, or cancel orders within the <strong>48-hour cancellation window</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="orders-list" id="orders-list-container">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: PRODUCT DETAILS & RELATED ITEMS MODAL (Slide 6)   -->
+    <!-- ========================================================= -->
+    <div class="modal-backdrop" id="product-detail-modal">
+        <div class="modal-dialog modal-lg">
+            <button class="modal-close-btn" onclick="app.closeModal('product-detail-modal')"><i class="fa-solid fa-xmark"></i></button>
+            <div class="product-detail-body" id="product-detail-content">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SLIDE-OVER DRAWER: SHOPPING BASKET (Slide 7)               -->
+    <!-- ========================================================= -->
+    <div class="drawer-backdrop" id="cart-drawer-backdrop" onclick="app.closeCartDrawer()"></div>
+    <div class="cart-drawer" id="cart-drawer">
+        <div class="cart-drawer-header">
+            <h3><i class="fa-solid fa-bag-shopping"></i> Shopping Basket (<span id="cart-drawer-count">0</span>)</h3>
+            <button class="drawer-close-btn" onclick="app.closeCartDrawer()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="cart-drawer-body" id="cart-items-container">
+            <!-- Populated dynamically -->
+        </div>
+
+        <div class="cart-drawer-footer">
+            <div class="cart-summary-breakdown">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal">$0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span>Estimated Tax (8%)</span>
+                    <span id="cart-tax">$0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span>Shipping</span>
+                    <span id="cart-shipping" class="free-shipping">FREE</span>
+                </div>
+                <div class="summary-row total-row">
+                    <span>Estimated Total</span>
+                    <span id="cart-grand-total" class="total-price">$0.00</span>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-block checkout-btn" onclick="app.openCheckoutModal()">
+                Proceed to Checkout <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: CHECKOUT & PAYMENT FLOW (Slides 8, 9, 10)         -->
+    <!-- ========================================================= -->
+    <div class="modal-backdrop" id="checkout-modal">
+        <div class="modal-dialog modal-xl">
+            <button class="modal-close-btn" onclick="app.closeModal('checkout-modal')"><i class="fa-solid fa-xmark"></i></button>
+            <div class="checkout-header">
+                <h2><i class="fa-solid fa-credit-card"></i> Secure Checkout & Payment</h2>
+                <div class="checkout-steps">
+                    <span class="step-badge active"><i class="fa-solid fa-location-dot"></i> 1. Address</span>
+                    <span class="step-badge active"><i class="fa-solid fa-gift"></i> 2. Points</span>
+                    <span class="step-badge active"><i class="fa-solid fa-lock"></i> 3. Payment</span>
+                </div>
+            </div>
+
+            <div class="checkout-grid">
+                <!-- Left: Form Controls (Address, Loyalty Points, Payment Method) -->
+                <div class="checkout-forms">
+                    <!-- Step 1: Select Delivery Address (Slide 8) -->
+                    <div class="checkout-card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <h3>1. Select Delivery Address</h3>
+                        </div>
+                        <div class="address-options-list" id="checkout-address-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <button class="btn btn-outline btn-sm add-address-btn" onclick="app.showAddAddressForm()">
+                            <i class="fa-solid fa-plus"></i> Add New Address
+                        </button>
+                        <div class="new-address-form" id="new-address-form-container" style="display: none;">
+                            <div class="form-row">
+                                <input type="text" id="new-addr-name" placeholder="Recipient Name" required>
+                                <input type="text" id="new-addr-phone" placeholder="Phone Number" required>
+                            </div>
+                            <input type="text" id="new-addr-street" placeholder="Street Address" required>
+                            <div class="form-row three-col">
+                                <input type="text" id="new-addr-city" placeholder="City" required>
+                                <input type="text" id="new-addr-state" placeholder="State (e.g. CA)" required>
+                                <input type="text" id="new-addr-zip" placeholder="ZIP Code" required>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="app.saveNewAddress()">Save Address</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Redeem Gift Points (Slide 8) -->
+                    <div class="checkout-card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-gift"></i>
+                            <h3>2. Redeem Gift Points Discount</h3>
+                        </div>
+                        <div class="points-redemption-box">
+                            <div class="points-balance-info">
+                                <span>Available Loyalty Balance:</span>
+                                <strong id="checkout-points-balance">250 Points ($25.00 discount)</strong>
+                            </div>
+                            <div class="points-input-group">
+                                <input type="number" id="redeem-points-input" min="0" max="250" step="10" value="0" placeholder="Points to redeem (e.g. 100)" oninput="app.recalculateCheckoutTotals()">
+                                <button class="btn btn-outline btn-sm" onclick="app.applyMaxPoints()">Apply Max</button>
+                            </div>
+                            <p class="points-hint"><i class="fa-solid fa-circle-info"></i> 10 Points = $1.00 Instant Discount at checkout.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Payment Options (Slide 9) -->
+                    <div class="checkout-card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-wallet"></i>
+                            <h3>3. Payment Option</h3>
+                        </div>
+                        <div class="payment-methods-grid">
+                            <label class="payment-method-card active">
+                                <input type="radio" name="payment-method" value="CREDIT_CARD" checked onchange="app.handlePaymentMethodChange(this.value)">
+                                <i class="fa-regular fa-credit-card"></i>
+                                <span>Credit Card</span>
+                            </label>
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment-method" value="DEBIT_CARD" onchange="app.handlePaymentMethodChange(this.value)">
+                                <i class="fa-solid fa-credit-card"></i>
+                                <span>Debit Card</span>
+                            </label>
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment-method" value="NET_BANKING" onchange="app.handlePaymentMethodChange(this.value)">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <span>Net Banking</span>
+                            </label>
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment-method" value="UPI" onchange="app.handlePaymentMethodChange(this.value)">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <span>UPI / QR</span>
+                            </label>
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment-method" value="WALLET" onchange="app.handlePaymentMethodChange(this.value)">
+                                <i class="fa-solid fa-wallet"></i>
+                                <span>Digital Wallet</span>
+                            </label>
+                        </div>
+
+                        <!-- Card Inputs Container -->
+                        <div class="card-details-box" id="card-inputs-box">
+                            <div class="form-group">
+                                <label>Card Number</label>
+                                <input type="text" id="card-num-input" placeholder="4242 •••• •••• 4242" value="4242 4242 4242 4242">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Expiry Date</label>
+                                    <input type="text" id="card-exp-input" placeholder="MM/YY" value="12/28">
+                                </div>
+                                <div class="form-group">
+                                    <label>CVV / CVC</label>
+                                    <input type="password" id="card-cvv-input" placeholder="123" value="123">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Order Summary Sidebar -->
+                <div class="checkout-summary-sidebar">
+                    <div class="checkout-card summary-card">
+                        <h3>Order Summary</h3>
+                        <div class="checkout-items-preview" id="checkout-items-preview">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <div class="order-cost-breakdown">
+                            <div class="cost-row">
+                                <span>Items Subtotal</span>
+                                <span id="checkout-subtotal">$0.00</span>
+                            </div>
+                            <div class="cost-row discount-row" id="checkout-discount-row" style="display: none;">
+                                <span>Gift Points Discount</span>
+                                <span id="checkout-discount" class="text-success">-$0.00</span>
+                            </div>
+                            <div class="cost-row">
+                                <span>Estimated Tax (8%)</span>
+                                <span id="checkout-tax">$0.00</span>
+                            </div>
+                            <div class="cost-row">
+                                <span>Shipping Fee</span>
+                                <span id="checkout-shipping" class="text-success">FREE</span>
+                            </div>
+                            <div class="cost-row grand-total-row">
+                                <span>Total Amount to Pay</span>
+                                <span id="checkout-grand-total" class="total-price">$0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Tentative Delivery Notice -->
+                        <div class="delivery-notice-box">
+                            <i class="fa-solid fa-truck-ramp-box"></i>
+                            <div>
+                                <strong>Tentative Delivery Date:</strong>
+                                <span id="checkout-delivery-date">Dec 19, 2026</span>
+                            </div>
+                        </div>
+
+                        <!-- Submit Order Button -->
+                        <button class="btn btn-primary btn-block submit-order-btn" onclick="app.submitOrder()">
+                            <i class="fa-solid fa-lock"></i> Complete Payment & Place Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: ORDER CONFIRMATION & RECEIPT MODAL (Slide 10)     -->
+    <!-- ========================================================= -->
+    <div class="modal-backdrop" id="confirmation-modal">
+        <div class="modal-dialog modal-md confirmation-dialog">
+            <div class="confirmation-content" id="confirmation-modal-content">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/mock-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

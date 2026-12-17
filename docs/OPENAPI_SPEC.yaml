@@ -1,0 +1,678 @@
+openapi: 3.0.3
+info:
+  title: E-Bookstore Capstone REST API
+  description: >
+    Comprehensive RESTful backend API for the Cloud FullStack AI Specialist Capstone E-Bookstore project.
+    Provides authentication, catalog navigation, shopping basket, gift points, checkout, order history with 'Buy It Again',
+    48-hour order cancellation, and AI-driven recommendations based on customer purchase history.
+  version: 1.0.0
+  contact:
+    name: AI Specialist Cloud FullStack Capstone Team
+    email: capstone-support@ebookstore.com
+servers:
+  - url: http://localhost:8080
+    description: Local Spring Boot Backend Server
+  - url: https://api.ebookstore-capstone.com
+    description: Production Cloud Deployment (IBM ROKS / AWS ROSA)
+
+tags:
+  - name: Authentication
+    description: User registration, login, and token session operations
+  - name: Books & Catalog
+    description: Catalog discovery, filtering, search, and related product retrieval
+  - name: Categories
+    description: Product category hierarchy
+  - name: Brands & Publishers
+    description: Brand and publisher listings
+  - name: Shopping Cart
+    description: Customer basket management
+  - name: Delivery Addresses
+    description: Shipping address book management
+  - name: Loyalty & Gift Points
+    description: Rewards balance and redemption calculator
+  - name: Orders & Checkout
+    description: Order placement, history, buy-it-again, and 48-hour cancellation
+  - name: Recommendations
+    description: Recommendation engine based on purchase patterns and order history
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new customer
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User successfully registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: User login authentication
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /api/books:
+    get:
+      tags: [Books & Catalog]
+      summary: Get paginated book catalog with optional category, brand, and price filters
+      operationId: getBooks
+      parameters:
+        - name: categoryId
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: brandId
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: minPrice
+          in: query
+          schema: { type: number, format: double }
+        - name: maxPrice
+          in: query
+          schema: { type: number, format: double }
+        - name: query
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of books matching criteria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+  /api/books/{id}:
+    get:
+      tags: [Books & Catalog]
+      summary: Get detailed information for a single book
+      operationId: getBookById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Book details with delivery estimate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/books/{id}/related:
+    get:
+      tags: [Books & Catalog]
+      summary: Get related books for cross-selling and selection
+      operationId: getRelatedBooks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: List of related books in the same category or author
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: Retrieve all product categories
+      operationId: getAllCategories
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  /api/brands:
+    get:
+      tags: [Brands & Publishers]
+      summary: Retrieve all book brands and publishers
+      operationId: getAllBrands
+      responses:
+        '200':
+          description: List of brands/publishers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Brand'
+
+  /api/cart:
+    get:
+      tags: [Shopping Cart]
+      summary: Get current user shopping cart
+      operationId: getCart
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Current cart summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+
+  /api/cart/items:
+    post:
+      tags: [Shopping Cart]
+      summary: Add an item to shopping cart
+      operationId: addToCart
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddToCartRequest'
+      responses:
+        '200':
+          description: Updated cart summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+
+  /api/cart/items/{id}:
+    put:
+      tags: [Shopping Cart]
+      summary: Update cart item quantity
+      operationId: updateCartItemQuantity
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+      responses:
+        '200':
+          description: Cart updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+    delete:
+      tags: [Shopping Cart]
+      summary: Remove item from cart
+      operationId: removeCartItem
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Item removed and cart updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+
+  /api/addresses:
+    get:
+      tags: [Delivery Addresses]
+      summary: Get saved delivery addresses for current user
+      operationId: getUserAddresses
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of saved addresses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Address'
+    post:
+      tags: [Delivery Addresses]
+      summary: Add new delivery address
+      operationId: createAddress
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+      responses:
+        '201':
+          description: Address created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+
+  /api/gift-points:
+    get:
+      tags: [Loyalty & Gift Points]
+      summary: Get loyalty/gift points balance for authenticated user
+      operationId: getGiftPointsBalance
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Points balance and monetary value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftPointsBalance'
+
+  /api/orders/checkout:
+    post:
+      tags: [Orders & Checkout]
+      summary: Process checkout and create order
+      operationId: processCheckout
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '201':
+          description: Order placed and payment confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderConfirmation'
+
+  /api/orders:
+    get:
+      tags: [Orders & Checkout]
+      summary: Get user order history
+      operationId: getOrderHistory
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of past orders with cancellation status and buy-it-again links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderSummary'
+
+  /api/orders/{id}:
+    get:
+      tags: [Orders & Checkout]
+      summary: Get order details by ID
+      operationId: getOrderById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Full order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+
+  /api/orders/{id}/cancel:
+    post:
+      tags: [Orders & Checkout]
+      summary: Cancel an order within 48 hours of placement
+      operationId: cancelOrder
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Order successfully cancelled, refund initiated, points restored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelOrderResponse'
+        '400':
+          description: 48-hour cancellation window has elapsed or order is in non-cancellable state
+
+  /api/orders/{id}/buy-again:
+    post:
+      tags: [Orders & Checkout]
+      summary: Re-add all items from a past order into the active shopping cart
+      operationId: buyItAgain
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Items re-added to cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummary'
+
+  /api/recommendations/user/{userId}:
+    get:
+      tags: [Recommendations]
+      summary: Get personalized recommendations based on past order history and purchased categories
+      operationId: getUserRecommendations
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Recommended books tailored to user purchase patterns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [fullName, email, password]
+      properties:
+        fullName: { type: string, example: "Alex Mercer" }
+        email: { type: string, format: email, example: "alex@example.com" }
+        password: { type: string, format: password, example: "SecurePass123!" }
+        phone: { type: string, example: "+1-555-019-2834" }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: "john.doe@example.com" }
+        password: { type: string, format: password, example: "Password123!" }
+
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string, example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+        userId: { type: integer, format: int64, example: 1 }
+        fullName: { type: string, example: "John Doe" }
+        email: { type: string, example: "john.doe@example.com" }
+        role: { type: string, example: "CUSTOMER" }
+        giftPointsBalance: { type: integer, example: 250 }
+
+    Category:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 1 }
+        name: { type: string, example: "Artificial Intelligence & Data Science" }
+        slug: { type: string, example: "ai-data-science" }
+        description: { type: string, example: "Machine learning, deep learning, LLMs and data analytics" }
+        iconClass: { type: string, example: "fa-brain" }
+
+    Brand:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 1 }
+        name: { type: string, example: "O'Reilly Media" }
+        code: { type: string, example: "OREILLY" }
+        country: { type: string, example: "USA" }
+
+    Book:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 101 }
+        title: { type: string, example: "Designing Machine Learning Systems" }
+        author: { type: string, example: "Chip Huyen" }
+        isbn: { type: string, example: "978-1098107963" }
+        price: { type: number, format: double, example: 44.99 }
+        rating: { type: number, format: float, example: 4.8 }
+        reviewsCount: { type: integer, example: 342 }
+        stockQuantity: { type: integer, example: 28 }
+        coverImageUrl: { type: string, example: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c" }
+        categoryName: { type: string, example: "Artificial Intelligence & Data Science" }
+        brandName: { type: string, example: "O'Reilly Media" }
+        deliveryEstimateDays: { type: string, example: "2-3 Business Days" }
+        tentativeDeliveryDate: { type: string, example: "Dec 19, 2026" }
+
+    BookDetail:
+      allOf:
+        - $ref: '#/components/schemas/Book'
+        - type: object
+          properties:
+            description: { type: string, example: "An iterative process for production-ready machine learning applications." }
+            publicationYear: { type: integer, example: 2022 }
+            pages: { type: integer, example: 386 }
+            format: { type: string, example: "Paperback / eBook" }
+
+    AddToCartRequest:
+      type: object
+      required: [bookId, quantity]
+      properties:
+        bookId: { type: integer, format: int64, example: 101 }
+        quantity: { type: integer, minimum: 1, example: 1 }
+
+    UpdateCartItemRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity: { type: integer, minimum: 1, example: 2 }
+
+    CartItem:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 1 }
+        bookId: { type: integer, format: int64, example: 101 }
+        title: { type: string, example: "Designing Machine Learning Systems" }
+        author: { type: string, example: "Chip Huyen" }
+        unitPrice: { type: number, format: double, example: 44.99 }
+        quantity: { type: integer, example: 1 }
+        totalPrice: { type: number, format: double, example: 44.99 }
+        coverImageUrl: { type: string }
+        deliveryEstimateDays: { type: string, example: "2-3 Business Days" }
+
+    CartSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        itemCount: { type: integer, example: 2 }
+        subtotal: { type: number, format: double, example: 89.98 }
+        estimatedTax: { type: number, format: double, example: 7.20 }
+        shippingFee: { type: number, format: double, example: 0.00 }
+        estimatedTotal: { type: number, format: double, example: 97.18 }
+
+    Address:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 1 }
+        recipientName: { type: string, example: "John Doe" }
+        streetAddress: { type: string, example: "123 Tech Boulevard, Suite 400" }
+        city: { type: string, example: "San Francisco" }
+        state: { type: string, example: "CA" }
+        postalCode: { type: string, example: "94107" }
+        country: { type: string, example: "United States" }
+        phone: { type: string, example: "+1-415-555-0143" }
+        isDefault: { type: boolean, example: true }
+
+    AddressRequest:
+      type: object
+      required: [recipientName, streetAddress, city, state, postalCode, country, phone]
+      properties:
+        recipientName: { type: string, example: "John Doe" }
+        streetAddress: { type: string, example: "123 Tech Boulevard" }
+        city: { type: string, example: "San Francisco" }
+        state: { type: string, example: "CA" }
+        postalCode: { type: string, example: "94107" }
+        country: { type: string, example: "United States" }
+        phone: { type: string, example: "+1-415-555-0143" }
+        isDefault: { type: boolean, example: false }
+
+    GiftPointsBalance:
+      type: object
+      properties:
+        pointsBalance: { type: integer, example: 350 }
+        pointsRate: { type: number, format: double, example: 0.10, description: "Monetary value per point ($0.10)" }
+        maxRedeemableValue: { type: number, format: double, example: 35.00 }
+
+    CheckoutRequest:
+      type: object
+      required: [shippingAddressId, paymentMethod]
+      properties:
+        shippingAddressId: { type: integer, format: int64, example: 1 }
+        paymentMethod: { type: string, enum: [CREDIT_CARD, DEBIT_CARD, UPI, NET_BANKING, WALLET], example: "CREDIT_CARD" }
+        redeemPoints: { type: integer, example: 100, description: "Quantity of gift points to redeem for discount" }
+        cardNumber: { type: string, example: "**** **** **** 4242" }
+        cardExpiry: { type: string, example: "12/28" }
+        cardCvv: { type: string, example: "***" }
+
+    OrderConfirmation:
+      type: object
+      properties:
+        orderId: { type: integer, format: int64, example: 501 }
+        orderNumber: { type: string, example: "ORD-2026-89412" }
+        status: { type: string, example: "CONFIRMED" }
+        orderDate: { type: string, format: date-time, example: "2026-12-16T14:30:00Z" }
+        estimatedDeliveryDate: { type: string, example: "Dec 19, 2026" }
+        subtotal: { type: number, format: double, example: 89.98 }
+        discountFromPoints: { type: number, format: double, example: 10.00 }
+        pointsRedeemed: { type: integer, example: 100 }
+        taxAmount: { type: number, format: double, example: 6.40 }
+        shippingFee: { type: number, format: double, example: 0.00 }
+        totalAmountPaid: { type: number, format: double, example: 86.38 }
+        transactionId: { type: string, example: "TXN-98234-CONF" }
+        cancellationDeadline: { type: string, format: date-time, example: "2026-12-18T14:30:00Z", description: "Can cancel order within 48 hours" }
+        canCancel: { type: boolean, example: true }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+
+    OrderSummary:
+      type: object
+      properties:
+        id: { type: integer, format: int64, example: 501 }
+        orderNumber: { type: string, example: "ORD-2026-89412" }
+        orderDate: { type: string, format: date-time, example: "2026-12-16T14:30:00Z" }
+        status: { type: string, example: "CONFIRMED" }
+        totalAmount: { type: number, format: double, example: 86.38 }
+        itemCount: { type: integer, example: 2 }
+        canCancel: { type: boolean, example: true }
+        hoursRemainingToCancel: { type: number, format: double, example: 47.8 }
+        firstBookCover: { type: string }
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/OrderConfirmation'
+        - type: object
+          properties:
+            shippingAddress: { $ref: '#/components/schemas/Address' }
+
+    CancelOrderRequest:
+      type: object
+      properties:
+        reason: { type: string, example: "Placed order by mistake" }
+
+    CancelOrderResponse:
+      type: object
+      properties:
+        orderId: { type: integer, format: int64, example: 501 }
+        orderNumber: { type: string, example: "ORD-2026-89412" }
+        status: { type: string, example: "CANCELED" }
+        refundAmount: { type: number, format: double, example: 86.38 }
+        pointsRestored: { type: integer, example: 100 }
+        message: { type: string, example: "Order canceled successfully within 48 hours. Refund initiated." }
+
+  responses:
+    NotFoundError:
+      description: Requested entity does not exist
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 404 }
+              message: { type: string, example: "Resource not found" }
+              timestamp: { type: string, format: date-time }
+
+    BadRequestError:
+      description: Invalid request parameters or constraint violation
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, example: 400 }
+              message: { type: string, example: "Validation failed" }
+              timestamp: { type: string, format: date-time }
