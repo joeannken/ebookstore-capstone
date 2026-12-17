@@ -4,9 +4,9 @@
 
 -- Users
 INSERT INTO users (id, email, password_hash, full_name, phone, role, created_at) VALUES
-(1, 'john.doe@example.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'John Doe', '+1-415-555-0143', 'CUSTOMER', NOW()),
-(2, 'sarah.connor@example.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'Sarah Connor', '+1-212-555-0199', 'CUSTOMER', NOW()),
-(3, 'admin@ebookstore.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'Store Administrator', '+1-800-555-0100', 'ADMIN', NOW())
+(1, 'john.doe@example.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'John Doe', '+1-415-555-0143', 'CUSTOMER', NOW()),
+(2, 'sarah.connor@example.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'Sarah Connor', '+1-212-555-0199', 'CUSTOMER', NOW()),
+(3, 'admin@ebookstore.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'Store Administrator', '+1-800-555-0100', 'ADMIN', NOW())
 ON CONFLICT (id) DO NOTHING;
 
 -- Categories

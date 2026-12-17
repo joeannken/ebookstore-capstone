@@ -1,8 +1,8 @@
 -- Seed Users (Password: Password123! encoded with BCrypt)
 INSERT INTO users (id, email, password_hash, full_name, phone, role, created_at) VALUES
-(1, 'john.doe@example.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'John Doe', '+1-415-555-0143', 'CUSTOMER', CURRENT_TIMESTAMP),
-(2, 'sarah.connor@example.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'Sarah Connor', '+1-212-555-0199', 'CUSTOMER', CURRENT_TIMESTAMP),
-(3, 'admin@ebookstore.com', '$2a$10$7EqJtq98hPqEX7fNZaFWoOimwVvY3qgGj4jGjI0.r7WfFpI4Rqm4a', 'Store Administrator', '+1-800-555-0100', 'ADMIN', CURRENT_TIMESTAMP);
+(1, 'john.doe@example.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'John Doe', '+1-415-555-0143', 'CUSTOMER', CURRENT_TIMESTAMP),
+(2, 'sarah.connor@example.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'Sarah Connor', '+1-212-555-0199', 'CUSTOMER', CURRENT_TIMESTAMP),
+(3, 'admin@ebookstore.com', '$2a$10$/Aok2OzIe.oxNd2Yca3ZcuFCQvMoLZJMI.ty0vsl2tq5AX5J3mHH.', 'Store Administrator', '+1-800-555-0100', 'ADMIN', CURRENT_TIMESTAMP);
 
 -- Seed Categories
 INSERT INTO categories (id, name, slug, description, icon_class) VALUES
@@ -60,3 +60,14 @@ INSERT INTO order_items (id, order_id, book_id, book_title, unit_price, quantity
 INSERT INTO payments (id, order_id, payment_method, transaction_id, amount, status, payment_date) VALUES
 (1, 1, 'CREDIT_CARD', 'TXN-98234-CONF', 86.38, 'COMPLETED', CURRENT_TIMESTAMP),
 (2, 2, 'NET_BANKING', 'TXN-54129-PAST', 51.84, 'COMPLETED', DATEADD('DAY', -10, CURRENT_TIMESTAMP));
+
+-- Reset identity counters so new rows (register, cart, checkout) don't collide with seeded IDs
+ALTER TABLE users ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM users);
+ALTER TABLE categories ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM categories);
+ALTER TABLE brands ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM brands);
+ALTER TABLE books ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM books);
+ALTER TABLE addresses ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM addresses);
+ALTER TABLE gift_points ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM gift_points);
+ALTER TABLE orders ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM orders);
+ALTER TABLE order_items ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM order_items);
+ALTER TABLE payments ALTER COLUMN id RESTART WITH (SELECT MAX(id) + 1 FROM payments);
